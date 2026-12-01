@@ -27,8 +27,8 @@ VAULT = Path(sys.argv[1] if len(sys.argv) > 1 else "/opt/homebrew/var/www/llm-wi
 OUTPUT = Path("public/second-brain-graph.json")
 HUB_COUNT = 11
 MAX_DEPTH = 4
-# The scene's screen is 3.9 by 2.6 units; leave a margin inside it
-HALF_WIDTH, HALF_HEIGHT = 1.75, 1.1
+# The scene's screen is round, 1.6 units across its radius; leave a margin inside it
+HALF_WIDTH = HALF_HEIGHT = 1.45
 
 WIKILINK = re.compile(r"\[\[([^\]|#^]+)")
 MARKDOWN_LINK = re.compile(r"\]\(([^)#\s]+\.md)")
@@ -55,7 +55,7 @@ linked = [node for node in graph if graph.degree(node) > 0]
 positions = nx.forceatlas2_layout(graph.subgraph(linked), seed=11, max_iter=400, scaling_ratio=2.0, gravity=1.0, strong_gravity=False)
 positions = {node: (float(x), float(y)) for node, (x, y) in positions.items()}
 
-# Fit it to the screen as an ellipse: the dense core fills most of it, and the few notes the layout
+# Fit it to the round screen: the dense core fills most of it, and the few notes the layout
 # flings far out (small groups linked only to each other) ease in towards the rim instead of
 # shrinking everything else
 centre_x = sum(x for x, _ in positions.values()) / len(positions)

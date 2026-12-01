@@ -14,7 +14,6 @@
   const BEAM_TRAVEL = 0.08;
   const LINK_GROWTH = 0.05;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const accent = getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim() || '#00ffff';
   const brainImage = new Image();
   brainImage.src = '/images/brain-engraving-glow.webp';
 
@@ -28,6 +27,7 @@
   // link count]: the cluster is the hub it's fewest links from (-1 for unlinked notes), the depth how
   // many links away it is. The first HUB_COUNT nodes are the hubs.
   const HUB_COUNT = 11;
+  const SCREEN_RADIUS = 1.6;
   const DEPTH_STEP = 0.025;
   const MAX_DEPTH = 4;
   let nodes = [];
@@ -75,7 +75,7 @@
   };
   const TALL = {
     screen: { x: 0.15, y: 0.55, z: 2.0, turn: -0.3 },
-    brain: { x: -0.2, y: 2.75, z: -1.2, width: 1.8 },
+    brain: { x: -0.35, y: 2.05, z: -1.2, width: 1.8 },
     camera: { x: -0.2, y: 1.8, z: -6.2 },
     target: { x: 0, y: 1.45, z: 0 },
   };
@@ -84,8 +84,8 @@
     const forward = normalize(subtract(layout.target, layout.camera));
     const right = normalize(cross({ x: 0, y: 1, z: 0 }, forward));
     const up = cross(forward, right);
-    const focal = layout === TALL ? width * 1.2 : Math.min(width * 1.0, height * 1.35);
-    const originY = layout === TALL ? width * 0.52 : height * 0.5;
+    const focal = layout === TALL ? width * 1.35 : Math.min(width * 1.0, height * 1.35);
+    const originY = layout === TALL ? width * 0.43 : height * 0.5;
     const cos = Math.cos(yaw);
     const sin = Math.sin(yaw);
     return (point) => {
@@ -142,62 +142,29 @@
     const onScreen = (u, v) => ({ x: layout.screen.x + u * Math.cos(layout.screen.turn), y: layout.screen.y + v, z: layout.screen.z + u * Math.sin(layout.screen.turn) });
     const points = nodes.map((node) => project(onScreen(node.u, node.v)));
 
-    const corners = [[-1.95, -1.3], [1.95, -1.3], [1.95, 1.3], [-1.95, 1.3]].map(([u, v]) => project(onScreen(u, v)));
+    const outline = Array.from({ length: 72 }, (_, step) => project(onScreen(Math.cos(step / 72 * Math.PI * 2) * SCREEN_RADIUS, Math.sin(step / 72 * Math.PI * 2) * SCREEN_RADIUS)));
     const brainCentre = project(layout.brain);
     const brainWidth = layout.brain.width * brainCentre.scale;
     const brainHeight = brainImage.naturalWidth ? brainWidth * brainImage.naturalHeight / brainImage.naturalWidth : brainWidth * 0.72;
 
-    // Two rings behind it all, like the hero's: a bright one and a fainter one off-centre, as if the
-    // source had moved. They glow brighter as the brain lights up.
-    const ringGlow = 12;
-    const ringRadius = Math.min(width, height) / 2 - ringGlow;
+    // The screen: a faint, round, upright glass panel with a grid, brightening as it fills
     context.save();
-    context.strokeStyle = accent;
-    context.shadowColor = accent;
-    [{ x: 0, y: 0, radius: 1, alpha: 0.35 + 0.5 * lighting, stroke: 2 }, { x: -0.1, y: -0.07, radius: 0.8, alpha: 0.2 + 0.3 * lighting, stroke: 1.5 }].forEach((ring) => {
-      context.globalAlpha = ring.alpha;
-      context.lineWidth = ring.stroke;
-      context.shadowBlur = ringGlow * (0.6 + 0.6 * lighting);
-      context.beginPath();
-      context.arc(width / 2 + ring.x * ringRadius, height / 2 + ring.y * ringRadius, ring.radius * ringRadius, 0, Math.PI * 2);
-      context.stroke();
-    });
-
-    // ...faded behind the screen and the brain by a feathered mask, as the hero's scrim fades its
-    // rings behind the title, so the scene sits in front of them
-    context.globalCompositeOperation = 'destination-out';
-    context.globalAlpha = 0.85;
-    context.shadowBlur = 0;
-    context.filter = 'blur(' + Math.round(width * 0.04) + 'px)';
     context.beginPath();
-    corners.forEach((corner, index) => (index ? context.lineTo(corner.x, corner.y) : context.moveTo(corner.x, corner.y)));
-    context.closePath();
-    context.fill();
-    context.beginPath();
-    context.ellipse(brainCentre.x, brainCentre.y, brainWidth * 0.5, brainHeight * 0.5, 0, 0, Math.PI * 2);
-    context.fill();
-    context.restore();
-
-    // The screen: a faint upright glass panel with a grid, brightening as it fills
-    context.beginPath();
-    corners.forEach((corner, index) => (index ? context.lineTo(corner.x, corner.y) : context.moveTo(corner.x, corner.y)));
+    outline.forEach((point, index) => (index ? context.lineTo(point.x, point.y) : context.moveTo(point.x, point.y)));
     context.closePath();
     context.fillStyle = 'rgba(0, 255, 255, ' + (0.03 + 0.05 * projecting) + ')';
     context.fill();
     context.strokeStyle = 'rgba(0, 255, 255, 0.28)';
     context.lineWidth = 1;
     context.stroke();
+    context.clip();
     context.strokeStyle = 'rgba(0, 255, 255, 0.06)';
-    for (let line = -1.95; line <= 1.96; line += 0.39) {
-      const a = project(onScreen(line, -1.3));
-      const b = project(onScreen(line, 1.3));
-      context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
+    for (let line = -SCREEN_RADIUS; line <= SCREEN_RADIUS + 0.01; line += SCREEN_RADIUS / 4) {
+      const across = [project(onScreen(line, -SCREEN_RADIUS)), project(onScreen(line, SCREEN_RADIUS))];
+      const down = [project(onScreen(-SCREEN_RADIUS, line)), project(onScreen(SCREEN_RADIUS, line))];
+      [across, down].forEach(([a, b]) => { context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke(); });
     }
-    for (let line = -1.3; line <= 1.31; line += 0.325) {
-      const a = project(onScreen(-1.95, line));
-      const b = project(onScreen(1.95, line));
-      context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
-    }
+    context.restore();
 
     // Circuits: each link grows from note to note once the note it starts from has lit
     context.strokeStyle = 'rgba(160, 255, 255, 0.35)';
@@ -232,7 +199,7 @@
       const point = points[index];
       const lit = overall >= node.litAt;
       const colour = node.hub && lit ? '255, 255, 255' : node.tone === 'grey' ? '190, 210, 210' : '0, 255, 255';
-      context.fillStyle = 'rgba(' + colour + ', ' + (lit ? 0.9 : 0.2) + ')';
+      context.fillStyle = 'rgba(' + colour + ', ' + (lit ? 0.9 : 0.5) + ')';
       context.beginPath();
       context.arc(point.x, point.y, point.scale * node.size, 0, Math.PI * 2);
       context.fill();
