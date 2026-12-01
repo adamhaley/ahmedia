@@ -26,6 +26,9 @@ import networkx as nx
 VAULT = Path(sys.argv[1] if len(sys.argv) > 1 else "/opt/homebrew/var/www/llm-wiki/wiki")
 OUTPUT = Path("public/second-brain-graph.json")
 HUB_COUNT = 11
+# Only the best-linked share of the notes, so the graph reads as clusters at the scene's small size
+KEEP_LINKED = 0.5
+KEEP_UNLINKED = 0.15
 MAX_DEPTH = 4
 # The scene's screen is round, 1.6 units across its radius; leave a margin inside it
 HALF_WIDTH = HALF_HEIGHT = 1.45
@@ -50,14 +53,45 @@ for index, path in enumerate(notes):
         targets.append(by_path.get((path.parent / link).resolve()) or by_path.get((VAULT / link.lstrip("/")).resolve()) or by_name.get(Path(link).stem.lower()))
     graph.add_edges_from((index, target) for target in targets if target is not None and target != index)
 
-# Lay out the linked notes with ForceAtlas2, which spreads hubs and clusters much as Obsidian's graph view does
+# Keep the best-linked notes and a few unlinked ones; notes left linkless by the cut join the unlinked
+ranked = sorted((node for node in graph if graph.degree(node) > 0), key=graph.degree, reverse=True)
+unlinked = [node for node in graph if graph.degree(node) == 0]
+kept = ranked[: round(len(ranked) * KEEP_LINKED)] + unlinked[:: round(1 / KEEP_UNLINKED)]
+graph = nx.Graph(graph.subgraph(kept))
+
 linked = [node for node in graph if graph.degree(node) > 0]
-positions = nx.forceatlas2_layout(graph.subgraph(linked), seed=11, max_iter=400, scaling_ratio=2.0, gravity=1.0, strong_gravity=False)
+
+# Clusters are the graph's communities; the best-linked note in each of the biggest is its hub
+# and gets a beam. Notes in smaller communities join the cluster of their best-linked neighbour.
+communities = sorted(nx.community.louvain_communities(graph.subgraph(linked), seed=11), key=len, reverse=True)
+hubs = [max(community, key=graph.degree) for community in communities[:HUB_COUNT]]
+cluster = {node: number for number, community in enumerate(communities[:HUB_COUNT]) for node in community}
+for community in communities[HUB_COUNT:]:
+    for node in sorted(community, key=graph.degree, reverse=True):
+        known = [neighbour for neighbour in graph[node] if neighbour in cluster]
+        cluster[node] = cluster[max(known, key=graph.degree)] if known else 0
+
+# Each note keeps one link: the one that leads back towards its hub, so every cluster draws as a
+# clean branching star instead of a web. Hubs keep their links to each other.
+tree = nx.Graph()
+tree.add_nodes_from(graph)
+depth = {}
+for number, hub in enumerate(hubs):
+    members = graph.subgraph(node for node in linked if cluster[node] == number)
+    depth.update(nx.single_source_shortest_path_length(members, hub))
+    tree.add_edges_from(nx.bfs_edges(members, hub))
+for node in linked:
+    if node not in depth:
+        # Cut off from its hub inside its own cluster: hang it off its best-linked neighbour
+        tree.add_edge(node, max(graph[node], key=graph.degree))
+tree.add_edges_from((a, b) for a in hubs for b in hubs if a < b and graph.has_edge(a, b))
+
+# Lay it out with springs, which keep the tree's links even so each cluster opens into a star
+positions = nx.spring_layout(tree.subgraph(linked), seed=11, iterations=500, k=0.06)
 positions = {node: (float(x), float(y)) for node, (x, y) in positions.items()}
 
-# Fit it to the round screen: the dense core fills most of it, and the few notes the layout
-# flings far out (small groups linked only to each other) ease in towards the rim instead of
-# shrinking everything else
+# Fit it to the round screen: the core fills most of it, and the few notes the layout flings far
+# out ease in towards the rim instead of shrinking everything else
 centre_x = sum(x for x, _ in positions.values()) / len(positions)
 centre_y = sum(y for _, y in positions.values()) / len(positions)
 radii = sorted(math.hypot(x - centre_x, y - centre_y) for x, y in positions.values())
@@ -75,25 +109,11 @@ for node in orphans:
     ring = scatter.uniform(0.8, 1.0)
     positions[node] = (HALF_WIDTH * ring * math.cos(angle), HALF_HEIGHT * ring * math.sin(angle))
 
-# Clusters are the graph's communities; the best-linked note in each of the biggest is its hub
-# and gets a beam. Notes in smaller communities join the cluster of their best-linked neighbour.
-communities = sorted(nx.community.louvain_communities(graph.subgraph(linked), seed=11), key=len, reverse=True)
-hubs = [max(community, key=graph.degree) for community in communities[:HUB_COUNT]]
-cluster = {node: number for number, community in enumerate(communities[:HUB_COUNT]) for node in community}
-for community in communities[HUB_COUNT:]:
-    for node in sorted(community, key=graph.degree, reverse=True):
-        known = [neighbour for neighbour in graph[node] if neighbour in cluster]
-        cluster[node] = cluster[max(known, key=graph.degree)] if known else 0
-
-# Depth: how many links from its hub a note is, within its own cluster
-depth = {}
-for number, hub in enumerate(hubs):
-    members = [node for node in linked if cluster[node] == number]
-    depth.update(nx.single_source_shortest_path_length(graph.subgraph(members), hub))
-
+# Hubs first; each note is [u, v, cluster (-1 unlinked), links from its hub, link count in the vault]
 order = hubs + [node for node in graph if node not in hubs]
 renumber = {node: number for number, node in enumerate(order)}
 output = {
+    "hubs": len(hubs),
     "nodes": [
         [
             round(positions[node][0], 3),
@@ -104,7 +124,7 @@ output = {
         ]
         for node in order
     ],
-    "links": sorted([sorted((renumber[a], renumber[b])) for a, b in graph.edges()]),
+    "links": sorted([sorted((renumber[a], renumber[b])) for a, b in tree.edges()]),
 }
 OUTPUT.write_text(json.dumps(output, separators=(",", ":")) + "\n")
-print(f"{len(notes)} notes, {graph.number_of_edges()} links, {len(orphans)} unlinked -> {OUTPUT}")
+print(f"{len(notes)} notes; kept {graph.number_of_nodes()}, {tree.number_of_edges()} links, {len(orphans)} unlinked -> {OUTPUT}")

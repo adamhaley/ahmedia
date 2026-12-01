@@ -25,8 +25,7 @@
   // The graph is the real shape of Adam's vault (.scripts/second-brain-graph.py writes it: positions
   // and links only), in screen coordinates (u across, v up). Each node is [u, v, cluster, depth,
   // link count]: the cluster is the hub it's fewest links from (-1 for unlinked notes), the depth how
-  // many links away it is. The first HUB_COUNT nodes are the hubs.
-  const HUB_COUNT = 11;
+  // many links away it is. The first graph.hubs nodes are the hubs.
   const SCREEN_RADIUS = 1.6;
   const DEPTH_STEP = 0.025;
   const MAX_DEPTH = 4;
@@ -35,15 +34,15 @@
   let beams = [];
   fetch('/second-brain-graph.json').then((response) => response.json()).then((graph) => {
     nodes = graph.nodes.map(([u, v, cluster, depth, degree], index) => ({
-      u, v, cluster, depth, hub: index < HUB_COUNT, orphan: cluster < 0, tone: cluster < 0 || cluster % 4 === 3 ? 'grey' : 'cyan', size: 0.006 + 0.0022 * Math.sqrt(degree),
+      u, v, cluster, depth, hub: index < graph.hubs, orphan: cluster < 0, tone: cluster < 0 || cluster % 4 === 3 ? 'grey' : 'cyan', size: 0.006 + 0.0022 * Math.sqrt(degree),
     }));
 
     // Beams reach the hubs one after another at uneven intervals; a hub lights when its beam lands
     const projectingSpan = PROJECTING_ENDS_AT - LIGHTING_ENDS_AT - BEAM_TRAVEL - DEPTH_STEP * MAX_DEPTH - LINK_GROWTH;
-    const gaps = nodes.slice(0, HUB_COUNT).map(() => 0.4 + random() * 1.2);
+    const gaps = nodes.slice(0, graph.hubs).map(() => 0.4 + random() * 1.2);
     const totalGap = gaps.reduce((sum, gap) => sum + gap, 0);
     let elapsed = 0;
-    beams = nodes.slice(0, HUB_COUNT).map((hub, index) => {
+    beams = nodes.slice(0, graph.hubs).map((hub, index) => {
       const startsAt = LIGHTING_ENDS_AT + (elapsed / totalGap) * projectingSpan;
       elapsed += gaps[index];
       hub.litAt = startsAt + BEAM_TRAVEL;
