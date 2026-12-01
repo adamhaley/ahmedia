@@ -499,17 +499,18 @@
     <script src="/doppler-rings.js"></script>
     <script>
       // Second Brain scene, stage 1c. A brain in the foreground projects onto an upright screen
-      // behind it that carries a note graph. Beats: lighting (0 to 0.2: the brain lights up), then
-      // projecting (0.2 to 0.9: beams reach each hub in turn, and that hub's links grow out as its
-      // beam lands), then a short hold. Promote to public/ when it goes on the Second Brain page.
+      // behind it that carries a note graph. Beats: a dim start, lighting (0.12 to 0.35: the brain
+      // lights up), then projecting (0.35 to 0.94: beams reach each hub at uneven intervals, and that
+      // hub's links grow out as its beam lands), then a short hold. Promote to public/ when it goes on the Second Brain page.
       (function () {
         const scene = document.querySelector('[data-scene="second-brain"]');
         const canvas = scene.querySelector('canvas');
         const context = canvas.getContext('2d');
         const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-        const LIGHTING_ENDS_AT = 0.2;
-        const PROJECTING_ENDS_AT = 0.9;
-        const BEAM_TRAVEL = 0.05;
+        const LIGHTING_STARTS_AT = 0.12;
+        const LIGHTING_ENDS_AT = 0.35;
+        const PROJECTING_ENDS_AT = 0.94;
+        const BEAM_TRAVEL = 0.08;
         const LINK_GROWTH = 0.05;
         const brainImage = new Image();
         brainImage.src = '/styleguide/assets/brain-engraving-glow.png';
@@ -535,10 +536,14 @@
           }
         }
 
-        // Beams reach the hubs one after another; a hub lights when its beam lands
+        // Beams reach the hubs one after another at uneven intervals; a hub lights when its beam lands
         const projectingSpan = PROJECTING_ENDS_AT - LIGHTING_ENDS_AT - BEAM_TRAVEL - LINK_GROWTH * 2.5;
+        const gaps = hubs.map(() => 0.4 + random() * 1.2);
+        const totalGap = gaps.reduce((sum, gap) => sum + gap, 0);
+        let elapsed = 0;
         const beams = hubs.map((hub, index) => {
-          const startsAt = LIGHTING_ENDS_AT + (index / hubs.length) * projectingSpan;
+          const startsAt = LIGHTING_ENDS_AT + (elapsed / totalGap) * projectingSpan;
+          elapsed += gaps[index];
           hub.litAt = startsAt + BEAM_TRAVEL;
           return { hub, startsAt, source: { x: (random() * 2 - 1) * 0.36 - 0.04, y: random() * 0.32 - 0.22 }, pulseOffset: random() };
         });
@@ -618,7 +623,7 @@
           context.clearRect(0, 0, width, height);
 
           const overall = progress();
-          const lighting = clamp(overall / LIGHTING_ENDS_AT);
+          const lighting = clamp((overall - LIGHTING_STARTS_AT) / (LIGHTING_ENDS_AT - LIGHTING_STARTS_AT));
           const projecting = clamp((overall - LIGHTING_ENDS_AT) / (PROJECTING_ENDS_AT - LIGHTING_ENDS_AT));
           const project = makeProjector(width, height, (overall - 0.5) * 0.16);
           const points = nodes.map((node) => project(onScreen(node.u, node.v)));
@@ -726,7 +731,7 @@
             context.restore();
           }
 
-          scene.querySelector('[data-readout="beat"]').textContent = 'beat: ' + (overall === 0 ? 'waiting' : overall < LIGHTING_ENDS_AT ? 'lighting' : overall < PROJECTING_ENDS_AT ? 'projecting' : 'hold');
+          scene.querySelector('[data-readout="beat"]').textContent = 'beat: ' + (overall < LIGHTING_STARTS_AT ? 'dim' : overall < LIGHTING_ENDS_AT ? 'lighting' : overall < PROJECTING_ENDS_AT ? 'projecting' : 'hold');
           scene.querySelector('[data-readout="progress"]').textContent = 'progress ' + overall.toFixed(2);
         }
 
