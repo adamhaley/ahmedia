@@ -3565,6 +3565,32 @@ a.chat-option {
   margin: 0;
 }
 
+/* A scroll-driven scene in the aside (components/side-scene), drawn straight onto the page */
+.split-scene canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 10 / 9;
+  max-height: calc(100vh - var(--header-height, 4rem) - 3rem);
+}
+
+/* Beside the heading as well as the body, so the scene starts level with the heading; a column
+   wider than the side card's, taking the gutter column too */
+@media (min-width: 961px) {
+  .split-scene {
+    grid-column: 8 / span 5;
+    grid-row: 1 / span 2;
+  }
+
+  .split-grid:has(> .split-scene) > :first-child {
+    grid-column: 1 / span 7;
+    grid-row: 1;
+  }
+
+  .split-grid:has(> .split-scene) > .split-body {
+    grid-row: 2;
+  }
+}
+
 @media (max-width: 960px) {
   .split-grid-aside .split-body,
   .split-aside {

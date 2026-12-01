@@ -19,12 +19,4 @@ class StyleguideRouteTest extends TestCase
 
         $response->assertNotFound();
     }
-
-    #[Test]
-    public function it_does_not_serve_style_guide_assets_outside_local_development(): void
-    {
-        $response = $this->get('/styleguide/assets/brain-engraving-glow.png');
-
-        $response->assertNotFound();
-    }
 }

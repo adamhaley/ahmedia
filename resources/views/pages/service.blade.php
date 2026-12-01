@@ -30,6 +30,7 @@
     :bullets="$index === $lastText ? $page->bullets : []"
     :image="$index === $firstText ? $sideImage : null"
     :card="$index === $firstText ? $page->side_card : null"
+    :scene="$index === $firstText ? $page->side_scene : null"
     :image-alt="$page->hero_heading ?: $page->title"
   />
   @endif

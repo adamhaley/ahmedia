@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Pages;
 
 use App\Enums\ButtonStyle;
 use App\Enums\PageTemplate;
+use App\Enums\SideScene;
 use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Pages\ListPages;
@@ -139,6 +140,12 @@ class PageResource extends Resource
                         ->directory('pages')
                         ->visibility('public')
                         ->hidden(fn (Get $get): bool => in_array(self::template($get), [PageTemplate::Home, PageTemplate::Logo], true)),
+                    Select::make('side_scene')
+                        ->label('Side scene')
+                        ->options(SideScene::class)
+                        ->placeholder('None')
+                        ->helperText('A scroll-driven animation in the right column beside the body, in place of the side image. It stays in view and plays as visitors read.')
+                        ->visible(fn (Get $get): bool => self::template($get) === PageTemplate::Service),
                 ]),
 
             Section::make('Content')

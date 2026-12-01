@@ -26,9 +26,6 @@ Route::get('/preview/{token}', function (string $token) {
 // Living style guide (resources/styleguide): local development only, never routed in production
 if (app()->isLocal()) {
     Route::get('/styleguide', fn () => response()->file(resource_path('styleguide/index.html')))->name('styleguide');
-    Route::get('/styleguide/assets/{file}', fn (string $file) => response()->file(resource_path('styleguide/assets/'.$file)))
-        ->where('file', '[A-Za-z0-9-]+\.(png|webp|jpg|svg)')
-        ->name('styleguide.asset');
 }
 
 Route::get('/case-studies/{slug}', CaseStudyController::class)->name('case-studies.show');

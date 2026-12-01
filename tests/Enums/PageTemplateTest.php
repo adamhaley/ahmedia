@@ -4,6 +4,7 @@ namespace Tests\Enums;
 
 use App\Enums\PageTemplate;
 use App\Enums\ProjectType;
+use App\Enums\SideScene;
 use App\Models\CaseStudy;
 use App\Models\Credential;
 use App\Models\Package;
@@ -448,6 +449,16 @@ class PageTemplateTest extends TestCase
         $response = $this->get($page->url());
 
         $response->assertOk()->assertSeeInOrder(['Intro.', 'Lead Intake Workflow', 'Outro.', 'N8N101 Essentials', 'Bakery Site']);
+    }
+
+    #[Test]
+    public function it_shows_a_side_scene_beside_the_body_in_place_of_the_side_image(): void
+    {
+        $page = $this->servicePage(['section_heading' => 'Your Second Brain', 'body' => 'Intro.', 'hero_image' => 'pages/side.webp', 'side_scene' => SideScene::SecondBrain]);
+
+        $response = $this->get($page->url());
+
+        $response->assertOk()->assertSeeInOrder(['data-scene="second-brain"', 'Intro.', 'split-scene', 'second-brain-scene.js'], false)->assertDontSee('pages/side.webp');
     }
 
     #[Test]
