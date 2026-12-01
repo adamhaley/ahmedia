@@ -435,10 +435,10 @@
           <h2 class="section-title">Animations</h2>
           <p class="sg-note">Scroll-driven scenes, staged here before they go on a page. Nothing plays by itself: the scene pins while you scroll through it, runs forwards and backwards with the scroll, then releases. With reduced motion on, it shows its finished state without pinning.</p>
 
-          <h3 class="sg-label">Second Brain · stage 1, motion test (placeholder outline and random nodes)</h3>
+          <h3 class="sg-label">Second Brain · stage 1b: brain above, note graph on a surface below, projection between them</h3>
           <div class="sg-scene" data-scene="second-brain">
             <div class="sg-scene-stage">
-              <canvas aria-label="A brain outline whose notes link up and then light from within as you scroll" role="img"></canvas>
+              <canvas aria-label="An illuminated brain floating above a surface of linked notes, projecting light down onto them as you scroll" role="img"></canvas>
               <div class="sg-scene-readout"><span class="sg-label" data-readout="beat"></span><span class="sg-label" data-readout="progress"></span></div>
             </div>
           </div>
@@ -498,61 +498,128 @@
     </script>
     <script src="/doppler-rings.js"></script>
     <script>
-      // Second Brain scene, stage 1. Beats: connecting (0 to 0.55), then illuminated (0.55 to 1).
-      // Promote to public/ when it goes on the Second Brain page.
+      // Second Brain scene, stage 1b. A brain floats above an offset surface carrying a note graph.
+      // Beats: connecting (0 to 0.55: the graph's links grow out from its hubs), then illuminated
+      // (0.55 to 1: the brain lights up and projects onto the graph). Promote to public/ when it
+      // goes on the Second Brain page.
       (function () {
         const scene = document.querySelector('[data-scene="second-brain"]');
         const canvas = scene.querySelector('canvas');
         const context = canvas.getContext('2d');
-        const accent = getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim() || '#00ffff';
         const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
         const CONNECTING_ENDS_AT = 0.55;
-
-        // Placeholder side-view brain in a 100 x 80 box; stage 2 traces the real one
-        const outline = new Path2D('M12 42C8 28 20 12 38 10C50 4 70 6 80 14C92 20 96 34 90 44C88 52 80 56 72 56C74 62 68 68 60 66L58 76L54 76L54 64C44 62 30 62 22 58C14 56 12 50 12 42Z');
+        const brainImage = new Image();
+        brainImage.src = '/styleguide/assets/brain-engraving-glow.png';
+        brainImage.onload = () => requestDraw();
 
         // Seeded, so the layout is the same on every load
-        let seed = 7;
+        let seed = 11;
         const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+        const clamp = (value) => Math.min(1, Math.max(0, value));
 
-        const probe = document.createElement('canvas').getContext('2d');
+        // The graph, in surface coordinates (u across, v into the scene): hub-and-spoke clusters
+        // like Obsidian's graph view, a few links between clusters, and some unlinked orphans
         const nodes = [];
-        while (nodes.length < 190) {
-          const x = 10 + random() * 84;
-          const y = 4 + random() * 74;
-          if (probe.isPointInPath(outline, x, y)) {
-            nodes.push({ x, y, hub: nodes.length < 9, litAt: 1 });
+        const links = [];
+        const hubs = [];
+        while (hubs.length < 11) {
+          const u = (random() * 2 - 1) * 1.45;
+          const v = (random() * 2 - 1) * 0.95;
+          if ((u * u) / 2.1 + (v * v) / 0.9 < 1 && hubs.every((hub) => Math.hypot(hub.u - u, hub.v - v) > 0.5)) {
+            const hub = { u, v, hub: true, tone: hubs.length % 4 === 3 ? 'grey' : 'cyan', litAt: 1 };
+            hubs.push(hub);
+            nodes.push(hub);
           }
         }
+        hubs.forEach((hub, hubIndex) => {
+          const hubNode = nodes.indexOf(hub);
+          const leafCount = hubIndex < 3 ? 26 : 7 + Math.floor(random() * 12);
+          for (let leaf = 0; leaf < leafCount; leaf++) {
+            const angle = random() * Math.PI * 2;
+            const reach = 0.1 + random() * (hubIndex < 3 ? 0.36 : 0.24);
+            nodes.push({ u: hub.u + Math.cos(angle) * reach, v: hub.v + Math.sin(angle) * reach * 0.85, tone: hub.tone, litAt: 1 });
+            links.push({ from: hubNode, to: nodes.length - 1, pulseOffset: random() });
+          }
+        });
+        hubs.forEach((hub) => {
+          hubs
+            .filter((other) => other !== hub)
+            .sort((a, b) => Math.hypot(a.u - hub.u, a.v - hub.v) - Math.hypot(b.u - hub.u, b.v - hub.v))
+            .slice(0, 2)
+            .forEach((other) => links.push({ from: nodes.indexOf(hub), to: nodes.indexOf(other), pulseOffset: random() }));
+        });
+        for (let orphan = 0; orphan < 18; orphan++) {
+          const angle = random() * Math.PI * 2;
+          nodes.push({ u: Math.cos(angle) * (1.55 + random() * 0.25), v: Math.sin(angle) * (1.0 + random() * 0.15), tone: 'grey', orphan: true, litAt: 1 });
+        }
 
-        // Each note links to its nearest neighbours; hubs reach further, like the Obsidian graph
-        const links = [];
-        const linked = new Set();
-        nodes.forEach((node, index) => {
-          const nearest = nodes
-            .map((other, otherIndex) => ({ otherIndex, distance: Math.hypot(other.x - node.x, other.y - node.y) }))
-            .filter(({ otherIndex }) => otherIndex !== index)
-            .sort((a, b) => a.distance - b.distance)
-            .slice(0, node.hub ? 14 : 2);
-          nearest.forEach(({ otherIndex }) => {
-            const key = Math.min(index, otherIndex) + ':' + Math.max(index, otherIndex);
-            if (!linked.has(key)) {
-              linked.add(key);
-              links.push({ from: index, to: otherIndex, pulseOffset: random() });
+        // Links grow outward through the graph from the biggest hub, as before
+        const adjacency = nodes.map(() => []);
+        links.forEach((link, index) => {
+          adjacency[link.from].push(index);
+          adjacency[link.to].push(index);
+        });
+        const visited = new Set([0]);
+        const queue = [0];
+        const order = [];
+        const queued = new Set();
+        while (queue.length) {
+          const node = queue.shift();
+          adjacency[node].forEach((linkIndex) => {
+            if (!queued.has(linkIndex)) {
+              queued.add(linkIndex);
+              order.push(linkIndex);
+            }
+            const link = links[linkIndex];
+            const next = link.from === node ? link.to : link.from;
+            if (!visited.has(next)) {
+              visited.add(next);
+              queue.push(next);
             }
           });
-        });
-
-        // Links draw in waves spreading out from the hubs
-        const distanceToHub = (link) => Math.min(...nodes.filter((node) => node.hub).map((hub) => Math.hypot(hub.x - nodes[link.from].x, hub.y - nodes[link.from].y)));
-        links.sort((a, b) => distanceToHub(a) - distanceToHub(b));
-        links.forEach((link, order) => {
-          link.startsAt = (order / links.length) * 0.85;
+        }
+        order.forEach((linkIndex, position) => {
+          const link = links[linkIndex];
+          link.startsAt = (position / order.length) * 0.85;
           nodes[link.from].litAt = Math.min(nodes[link.from].litAt, link.startsAt);
-          nodes[link.to].litAt = Math.min(nodes[link.to].litAt, link.startsAt + 0.1);
+          nodes[link.to].litAt = Math.min(nodes[link.to].litAt, link.startsAt + 0.08);
         });
 
-        const clamp = (value) => Math.min(1, Math.max(0, value));
+        // Each hub receives a beam from its own spot on the brain
+        const beams = hubs.map((hub, index) => ({
+          hub,
+          source: { x: (random() * 2 - 1) * 0.36 - 0.04, y: random() * 0.32 - 0.22 },
+          startsAt: index / hubs.length * 0.5,
+          pulseOffset: random(),
+        }));
+
+        // 3D: the surface lies flat at y = 0, offset right; the brain floats above and to the left.
+        // The camera drifts a little around the scene with the scroll, for depth.
+        const SURFACE_OFFSET_X = 0.4;
+        const BRAIN = { x: -0.75, y: 2.0, z: 0.35, width: 2.1 };
+        const camera = { x: 0, y: 2.6, z: -5.6 };
+        const target = { x: 0.1, y: 1.05, z: 0 };
+
+        function makeProjector(width, height, yaw) {
+          const forward = normalize(subtract(target, camera));
+          const right = normalize(cross({ x: 0, y: 1, z: 0 }, forward));
+          const up = cross(forward, right);
+          const focal = Math.min(width * 1.0, height * 1.25);
+          const cos = Math.cos(yaw);
+          const sin = Math.sin(yaw);
+          return (point) => {
+            const turned = { x: point.x * cos - point.z * sin, y: point.y, z: point.x * sin + point.z * cos };
+            const relative = subtract(turned, camera);
+            const depth = dot(relative, forward);
+            const scale = focal / depth;
+            return { x: width / 2 + dot(relative, right) * scale, y: height * 0.5 - dot(relative, up) * scale, scale };
+          };
+        }
+        function subtract(a, b) { return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }; }
+        function dot(a, b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+        function cross(a, b) { return { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x }; }
+        function normalize(a) { const length = Math.hypot(a.x, a.y, a.z); return { x: a.x / length, y: a.y / length, z: a.z / length }; }
+        const onSurface = (u, v) => ({ x: SURFACE_OFFSET_X + u, y: 0, z: v });
 
         function progress() {
           if (reducedMotion.matches) {
@@ -570,79 +637,130 @@
             canvas.width = Math.round(width * ratio);
             canvas.height = Math.round(height * ratio);
           }
+          context.setTransform(ratio, 0, 0, ratio, 0, 0);
+          context.clearRect(0, 0, width, height);
 
           const overall = progress();
           const connecting = clamp(overall / CONNECTING_ENDS_AT);
           const illuminated = clamp((overall - CONNECTING_ENDS_AT) / (1 - CONNECTING_ENDS_AT));
+          const project = makeProjector(width, height, (overall - 0.5) * 0.32);
+          const points = nodes.map((node) => project(onSurface(node.u, node.v)));
 
-          const scale = Math.min(width / 104, height / 84);
-          context.setTransform(ratio * scale, 0, 0, ratio * scale, ratio * (width - 100 * scale) / 2, ratio * (height - 80 * scale) / 2);
-          context.clearRect(-100, -100, 400, 400);
-
-          // Illuminated: a glow from within, clipped to the brain
-          if (illuminated > 0) {
-            context.save();
-            context.clip(outline);
-            const glow = context.createRadialGradient(52, 36, 2, 52, 36, 48);
-            glow.addColorStop(0, 'rgba(0, 255, 255, ' + 0.55 * illuminated + ')');
-            glow.addColorStop(1, 'rgba(0, 255, 255, 0)');
-            context.fillStyle = glow;
-            context.fillRect(0, 0, 100, 80);
-            context.restore();
+          // The surface: a faint glass slab with a grid
+          const corners = [[-1.95, -1.3], [1.95, -1.3], [1.95, 1.3], [-1.95, 1.3]].map(([u, v]) => project(onSurface(u, v)));
+          context.beginPath();
+          corners.forEach((corner, index) => (index ? context.lineTo(corner.x, corner.y) : context.moveTo(corner.x, corner.y)));
+          context.closePath();
+          context.fillStyle = 'rgba(0, 255, 255, ' + (0.03 + 0.04 * illuminated) + ')';
+          context.fill();
+          context.strokeStyle = 'rgba(0, 255, 255, 0.28)';
+          context.lineWidth = 1;
+          context.stroke();
+          context.strokeStyle = 'rgba(0, 255, 255, 0.06)';
+          for (let line = -1.95; line <= 1.96; line += 0.39) {
+            const a = project(onSurface(line, -1.3));
+            const b = project(onSurface(line, 1.3));
+            context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
+          }
+          for (let line = -1.3; line <= 1.31; line += 0.325) {
+            const a = project(onSurface(-1.95, line));
+            const b = project(onSurface(1.95, line));
+            context.beginPath(); context.moveTo(a.x, a.y); context.lineTo(b.x, b.y); context.stroke();
           }
 
-          context.lineWidth = 0.4;
-          context.strokeStyle = accent;
-          context.globalAlpha = 0.25 + 0.6 * illuminated;
-          context.stroke(outline);
-
-          // Connecting: each link grows from its first note to its second
-          context.lineWidth = 0.15 + 0.1 * illuminated;
+          // Connecting: links grow from note to note across the surface
           links.forEach((link) => {
-            const grown = clamp((connecting - link.startsAt) / 0.15);
+            const grown = clamp((connecting - link.startsAt) / 0.12);
             if (grown === 0) {
               return;
             }
-            const from = nodes[link.from];
-            const to = nodes[link.to];
-            context.globalAlpha = 0.35 + 0.4 * illuminated;
+            const from = points[link.from];
+            const to = points[link.to];
+            context.strokeStyle = 'rgba(160, 255, 255, ' + (0.28 + 0.3 * illuminated) + ')';
+            context.lineWidth = Math.max(0.5, from.scale * 0.004);
             context.beginPath();
             context.moveTo(from.x, from.y);
             context.lineTo(from.x + (to.x - from.x) * grown, from.y + (to.y - from.y) * grown);
             context.stroke();
 
-            // Illuminated: signals travel along the links, driven by scroll rather than time
+            // Illuminated: signals travel along the links, driven by the scroll rather than time
             if (illuminated > 0 && grown === 1) {
-              const along = (illuminated * 3 + link.pulseOffset) % 1;
-              context.globalAlpha = illuminated;
-              context.fillStyle = '#ffffff';
+              const along = (illuminated * 2.5 + link.pulseOffset) % 1;
+              context.fillStyle = 'rgba(255, 255, 255, ' + illuminated + ')';
               context.beginPath();
-              context.arc(from.x + (to.x - from.x) * along, from.y + (to.y - from.y) * along, 0.35, 0, Math.PI * 2);
+              context.arc(from.x + (to.x - from.x) * along, from.y + (to.y - from.y) * along, Math.max(1, from.scale * 0.006), 0, Math.PI * 2);
               context.fill();
             }
           });
 
-          nodes.forEach((node) => {
-            const lit = connecting > node.litAt;
-            context.globalAlpha = lit ? 0.7 + 0.3 * illuminated : 0.18;
-            context.fillStyle = lit && node.hub ? '#ffffff' : accent;
+          nodes.forEach((node, index) => {
+            const point = points[index];
+            const lit = !node.orphan && connecting > node.litAt;
+            const colour = node.hub && lit ? '255, 255, 255' : node.tone === 'grey' ? '190, 210, 210' : '0, 255, 255';
+            context.fillStyle = 'rgba(' + colour + ', ' + (lit ? 0.85 : 0.22) + ')';
             context.beginPath();
-            context.arc(node.x, node.y, node.hub ? 1.1 : 0.5, 0, Math.PI * 2);
+            context.arc(point.x, point.y, point.scale * (node.hub ? 0.03 : 0.011), 0, Math.PI * 2);
             context.fill();
           });
-          context.globalAlpha = 1;
+
+          // Projection: beams from spots on the brain down to each hub, one after another
+          const brainCentre = project(BRAIN);
+          const brainWidth = BRAIN.width * brainCentre.scale;
+          const brainHeight = brainImage.naturalWidth ? brainWidth * brainImage.naturalHeight / brainImage.naturalWidth : brainWidth * 0.72;
+          beams.forEach((beam) => {
+            const strength = clamp((illuminated - beam.startsAt) / 0.25);
+            if (strength === 0) {
+              return;
+            }
+            const from = { x: brainCentre.x + beam.source.x * brainWidth, y: brainCentre.y + beam.source.y * brainHeight };
+            const to = points[nodes.indexOf(beam.hub)];
+            const spread = to.scale * 0.09;
+            const gradient = context.createLinearGradient(from.x, from.y, to.x, to.y);
+            gradient.addColorStop(0, 'rgba(0, 255, 255, ' + 0.5 * strength + ')');
+            gradient.addColorStop(1, 'rgba(0, 255, 255, ' + 0.08 * strength + ')');
+            context.fillStyle = gradient;
+            context.beginPath();
+            context.moveTo(from.x - 1.5, from.y);
+            context.lineTo(from.x + 1.5, from.y);
+            context.lineTo(to.x + spread, to.y);
+            context.lineTo(to.x - spread, to.y);
+            context.closePath();
+            context.fill();
+
+            const along = (illuminated * 2 + beam.pulseOffset) % 1;
+            context.fillStyle = 'rgba(255, 255, 255, ' + strength + ')';
+            context.beginPath();
+            context.arc(from.x + (to.x - from.x) * along, from.y + (to.y - from.y) * along, 2, 0, Math.PI * 2);
+            context.fill();
+
+            context.fillStyle = 'rgba(255, 255, 255, ' + strength + ')';
+            context.beginPath();
+            context.arc(from.x, from.y, 2.5, 0, Math.PI * 2);
+            context.fill();
+          });
+
+          // The brain: present but dim while the graph connects, then lit from within
+          if (brainImage.complete && brainImage.naturalWidth) {
+            context.save();
+            context.globalCompositeOperation = 'lighter';
+            context.shadowColor = 'rgba(0, 255, 255, ' + 0.9 * illuminated + ')';
+            context.shadowBlur = 30 * illuminated;
+            context.globalAlpha = 0.3 + 0.7 * illuminated;
+            context.drawImage(brainImage, brainCentre.x - brainWidth / 2, brainCentre.y - brainHeight / 2, brainWidth, brainHeight);
+            context.restore();
+          }
 
           scene.querySelector('[data-readout="beat"]').textContent = 'beat: ' + (overall === 0 ? 'waiting' : overall < CONNECTING_ENDS_AT ? 'connecting' : 'illuminated');
           scene.querySelector('[data-readout="progress"]').textContent = 'progress ' + overall.toFixed(2);
         }
 
-        let queued = false;
-        const requestDraw = () => {
-          if (!queued) {
-            queued = true;
-            requestAnimationFrame(() => { queued = false; draw(); });
+        let drawQueued = false;
+        function requestDraw() {
+          if (!drawQueued) {
+            drawQueued = true;
+            requestAnimationFrame(() => { drawQueued = false; draw(); });
           }
-        };
+        }
         addEventListener('scroll', requestDraw, { passive: true });
         addEventListener('resize', requestDraw);
         reducedMotion.addEventListener('change', requestDraw);
