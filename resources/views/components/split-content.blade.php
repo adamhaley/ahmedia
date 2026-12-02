@@ -1,9 +1,10 @@
-@props(['eyebrow' => null, 'heading' => null, 'body' => null, 'bullets' => [], 'stacked' => false, 'image' => null, 'imageAlt' => '', 'card' => null])
-<section class="section">
+@props(['eyebrow' => null, 'heading' => null, 'body' => null, 'bullets' => [], 'stacked' => false, 'image' => null, 'imageAlt' => '', 'card' => null, 'scene' => null])
+<section class="section" @if ($scene) data-scene="{{ $scene->value }}" @endif>
 @php
   $card = filled($card['title'] ?? null) ? $card : null;
+  $image = $scene ? null : $image;
 @endphp
-  <div @class(['container', 'split-grid', 'split-grid-stacked' => $stacked, 'split-grid-image' => $image && ! $card, 'split-grid-aside' => $card])>
+  <div @class(['container', 'split-grid', 'split-grid-stacked' => $stacked, 'split-grid-image' => $image && ! $card, 'split-grid-aside' => $card || $scene])>
     @if ($eyebrow || $heading)
     <div>
       @if ($eyebrow)
@@ -26,7 +27,11 @@
       </ul>
       @endif
     </div>
-    @if ($image || $card)
+    @if ($scene)
+    <aside class="split-aside split-scene" data-scene-stage>
+      <x-side-scene :scene="$scene" />
+    </aside>
+    @elseif ($image || $card)
     <aside @class(['split-image' => ! $card, 'split-aside' => $card, 'split-image-headless' => ! ($eyebrow || $heading)])>
       @if ($image)
       <img src="{{ $image }}" alt="{{ $imageAlt }}" loading="lazy">

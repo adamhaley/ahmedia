@@ -32,4 +32,6 @@ Thumbs.db
 # Carried over from the pre-Laravel static site
 cgi-bin
 *.wav
+*.swp
+*.swo
 n8n-inspect.json

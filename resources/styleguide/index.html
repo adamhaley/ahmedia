@@ -53,6 +53,7 @@
       .sg-radius { width: 6rem; height: 6rem; background: var(--color-strong-surface); border: 1px solid var(--border-color-strong); }
       .sg-rings-frame { position: relative; height: 22rem; overflow: hidden; border-radius: var(--radius-lg); border: var(--border-subtle); }
       .sg-rings-frame .doppler-rings { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .sg-scene-readout { margin-top: 0.75rem; display: flex; justify-content: space-between; gap: 1rem; }
       @media (max-width: 760px) {
         .sg-type-row { grid-template-columns: 1fr; gap: 0.5rem; }
       }
@@ -81,6 +82,7 @@
           <a href="#components">Components</a>
           <a href="#forms">Forms</a>
           <a href="#layout">Layout</a>
+          <a href="#animations">Animations</a>
         </nav>
       </div>
     </header>
@@ -417,6 +419,36 @@
           </div>
         </div>
       </section>
+
+      <!-- Animations: scroll-driven scenes staged here before they go on a page -->
+      <section class="section sg-block" id="animations">
+        <div class="container">
+          <p class="eyebrow">Motion</p>
+          <h2 class="section-title">Animations</h2>
+          <p class="sg-note">Scroll-driven scenes, staged here before they go on a page. Nothing plays by itself: the scene stays in view beside the copy and the scroll through the copy runs it, forwards and backwards. On phones it sits above the copy and plays as it passes up the screen. With reduced motion on, it shows its finished state.</p>
+
+          <h3 class="sg-label">Second Brain · a service page's Side scene, in the right column beside the body</h3>
+          <div class="split-grid split-grid-aside" data-scene="second-brain">
+            <div><h2 class="section-title">Files + LLMs + scripts</h2></div>
+            <div class="split-body section-copy">
+              <p>Sample body copy standing in for a service page's long read. The scene beside it stays in view while this column scrolls, and the scroll through the column runs the scene from start to finish.</p>
+              <p>Sample body copy standing in for a service page's long read. The scene beside it stays in view while this column scrolls, and the scroll through the column runs the scene from start to finish.</p>
+              <p>Sample body copy standing in for a service page's long read. The scene beside it stays in view while this column scrolls, and the scroll through the column runs the scene from start to finish.</p>
+              <p>Sample body copy standing in for a service page's long read. The scene beside it stays in view while this column scrolls, and the scroll through the column runs the scene from start to finish.</p>
+              <p>Sample body copy standing in for a service page's long read. The scene beside it stays in view while this column scrolls, and the scroll through the column runs the scene from start to finish.</p>
+              <p>Sample body copy standing in for a service page's long read. The scene beside it stays in view while this column scrolls, and the scroll through the column runs the scene from start to finish.</p>
+              <p>Sample body copy standing in for a service page's long read. The scene beside it stays in view while this column scrolls, and the scroll through the column runs the scene from start to finish.</p>
+              <p>Sample body copy standing in for a service page's long read. The scene beside it stays in view while this column scrolls, and the scroll through the column runs the scene from start to finish.</p>
+              <p>Sample body copy standing in for a service page's long read. The scene beside it stays in view while this column scrolls, and the scroll through the column runs the scene from start to finish.</p>
+              <p>Sample body copy standing in for a service page's long read. The scene beside it stays in view while this column scrolls, and the scroll through the column runs the scene from start to finish.</p>
+            </div>
+            <aside class="split-aside split-scene" data-scene-stage>
+              <canvas role="img" aria-label="An illuminated brain projecting beams onto a screen of linked notes"></canvas>
+              <div class="sg-scene-readout"><span class="sg-label" data-readout="beat"></span><span class="sg-label" data-readout="progress"></span></div>
+            </aside>
+          </div>
+        </div>
+      </section>
     </main>
 
     <script>
@@ -470,5 +502,6 @@
       })();
     </script>
     <script src="/doppler-rings.js"></script>
+    <script src="/second-brain-scene.js"></script>
   </body>
 </html>

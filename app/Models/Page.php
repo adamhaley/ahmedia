@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\SideScene;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,12 +15,13 @@ use PrismCms\Models\Page as PrismPage;
  * @property list<string>|null $bullets
  * @property list<string>|null $approach_steps
  * @property list<string>|null $hero_points
+ * @property SideScene|null $side_scene
  * @property array{title?: ?string, link_label?: ?string, link_url?: ?string, note?: ?string}|null $side_card
  * @property list<array<string, string>>|null $buttons
  */
 #[Fillable([
     'parent_id', 'title', 'slug', 'template', 'doppler_ring_style_id', 'hide_doppler_rings', 'sort_order', 'is_published', 'show_in_nav', 'nav_anchor',
-    'meta_title', 'meta_description', 'hero_heading', 'hero_subheading', 'hero_points', 'hero_image', 'side_card', 'og_image',
+    'meta_title', 'meta_description', 'hero_heading', 'hero_subheading', 'hero_points', 'hero_image', 'side_scene', 'side_card', 'og_image',
     'section_eyebrow', 'section_heading', 'body', 'bullets', 'approach_steps', 'buttons', 'circle_image', 'circle_image_alt',
     'card_excerpt', 'card_image', 'cta_eyebrow', 'cta_heading', 'cta_copy', 'cta_button_label', 'cta_testimonial_id',
 ])]
@@ -35,6 +37,7 @@ class Page extends PrismPage
             'approach_steps' => 'array',
             'hero_points' => 'array',
             'side_card' => 'array',
+            'side_scene' => SideScene::class,
             'hide_doppler_rings' => 'boolean',
         ];
     }

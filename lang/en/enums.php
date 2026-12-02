@@ -7,6 +7,7 @@ use App\Enums\FaqMatchOutcome;
 use App\Enums\HeroRingsMotion;
 use App\Enums\PageTemplate;
 use App\Enums\ProjectType;
+use App\Enums\SideScene;
 
 return [
     ButtonStyle::class => [
@@ -48,5 +49,8 @@ return [
     ProjectType::class => [
         'website' => 'Websites',
         'workflow' => 'Workflows',
+    ],
+    SideScene::class => [
+        'second-brain' => 'Second Brain: brain projecting onto a note graph',
     ],
 ];
