@@ -1,10 +1,11 @@
-@props(['testimonials'])
+@props(['testimonials', 'featured' => null])
 <section class="section" id="testimonials">
   <div class="container">
     <p class="eyebrow">Testimonials</p>
     <h2 class="section-title">What clients say</h2>
     <div class="testimonial-grid">
-      @php($featured = $testimonials->sortByDesc(fn ($testimonial) => mb_strlen($testimonial->body))->first())
+      {{-- The chosen quote gets the big card; without one (or if it's turned off), the first in order --}}
+      @php($featured = $featured && $testimonials->contains($featured) ? $featured : $testimonials->first())
       @foreach ($testimonials->sortByDesc(fn ($testimonial) => $testimonial->is($featured)) as $testimonial)
       <figure @class(['surface-card', 'testimonial-card', 'is-featured' => $testimonial->is($featured)])>
         @if ($testimonial->rating)
