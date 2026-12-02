@@ -8,12 +8,13 @@
 // shows its finished state.
 (function () {
   const SCROLL_STARTS_AT = 0.85;
-  const LIGHTING_STARTS_AT = 0.06;
-  const LIGHTING_ENDS_AT = 0.35;
+  const LIGHTING_STARTS_AT = 0.03;
+  const LIGHTING_ENDS_AT = 0.16;
   const PROJECTING_ENDS_AT = 0.94;
   const BEAM_TRAVEL = 0.08;
   const LINK_GROWTH = 0.05;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const ringLayer = document.createElement('canvas');
   const brainImage = new Image();
   brainImage.src = '/images/brain-engraving-glow.webp';
 
@@ -27,6 +28,7 @@
   // link count]: the cluster is the hub it's fewest links from (-1 for unlinked notes), the depth how
   // many links away it is. The first graph.hubs nodes are the hubs.
   const SCREEN_RADIUS = 1.6;
+  const RING_RADIUS = SCREEN_RADIUS * 1.25;
   const DEPTH_STEP = 0.025;
   const MAX_DEPTH = 4;
   let nodes = [];
@@ -140,6 +142,33 @@
     const brainCentre = project(layout.brain);
     const brainWidth = layout.brain.width * brainCentre.scale;
     const brainHeight = brainImage.naturalWidth ? brainWidth * brainImage.naturalHeight / brainImage.naturalWidth : brainWidth * 0.72;
+
+    // A ring around the screen, in its plane, glowing at a steady brightness. It's drawn on its own
+    // layer with the brain's shape faded out of it, so it doesn't show through the brain.
+    ringLayer.width = canvas.width;
+    ringLayer.height = canvas.height;
+    const ring = ringLayer.getContext('2d');
+    ring.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ring.beginPath();
+    for (let step = 0; step <= 96; step++) {
+      const angle = step / 96 * Math.PI * 2;
+      const point = project(onScreen(Math.cos(angle) * RING_RADIUS, Math.sin(angle) * RING_RADIUS));
+      step ? ring.lineTo(point.x, point.y) : ring.moveTo(point.x, point.y);
+    }
+    ring.strokeStyle = 'rgba(170, 255, 255, 0.85)';
+    ring.shadowColor = 'rgba(0, 255, 255, 0.9)';
+    ring.shadowBlur = 14;
+    ring.lineWidth = 1;
+    ring.stroke();
+    ring.globalCompositeOperation = 'destination-out';
+    ring.translate(brainCentre.x, brainCentre.y);
+    ring.scale(1, brainHeight / brainWidth);
+    const brainShape = ring.createRadialGradient(0, 0, 0, 0, 0, brainWidth * 0.48);
+    brainShape.addColorStop(0.75, 'rgba(0, 0, 0, 1)');
+    brainShape.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ring.fillStyle = brainShape;
+    ring.fillRect(-brainWidth, -brainWidth, brainWidth * 2, brainWidth * 2);
+    context.drawImage(ringLayer, 0, 0, width, height);
 
     // The screen: a faint, round, upright glass panel with a grid, brightening as it fills
     context.save();
