@@ -3565,12 +3565,14 @@ a.chat-option {
   margin: 0;
 }
 
-/* A scroll-driven scene in the aside (components/side-scene), drawn straight onto the page */
+/* A scroll-driven scene in the aside (components/side-scene), drawn straight onto the page. It
+   keeps its shape (the scene is laid out to its width), so it narrows to fit short viewports, and
+   stays no wider than a phone-sized frame where it stacks above the copy */
 .split-scene canvas {
   display: block;
-  width: 100%;
+  width: min(100%, 36rem, calc((100vh - var(--header-height, 4rem) - 3rem) * 0.9));
   aspect-ratio: 10 / 9;
-  max-height: calc(100vh - var(--header-height, 4rem) - 3rem);
+  margin-inline: auto;
 }
 
 /* Beside the heading as well as the body, so the scene starts level with the heading; a column

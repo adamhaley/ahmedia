@@ -63,28 +63,23 @@
     requestDraw();
   });
 
-  // 3D: the brain hangs in the foreground; the screen stands upright behind it, turned slightly
-  // toward the viewer. Wide frames put the brain left of the screen; narrow ones (the side column,
-  // phones) put it above, sized to the width so the scene sits at the top of the frame. The camera drifts a little with the scroll, for depth.
-  const WIDE = {
-    screen: { x: 1.05, y: 1.3, z: 2.0, turn: -0.4 },
-    brain: { x: -1.45, y: 0.95, z: -1.2, width: 1.55 },
-    camera: { x: -0.3, y: 1.7, z: -5.6 },
-    target: { x: -0.15, y: 1.15, z: 0 },
-  };
-  const TALL = {
+  // 3D: the brain hangs in the foreground, above and in front of the round screen, which stands
+  // upright behind it, turned slightly toward the viewer. Everything is sized to the frame's width
+  // (the canvas keeps its shape), so the scene looks the same at any width. The camera drifts a
+  // little with the scroll, for depth.
+  const LAYOUT = {
     screen: { x: 0.15, y: 0.55, z: 2.0, turn: -0.3 },
     brain: { x: -0.35, y: 2.05, z: -1.2, width: 1.8 },
     camera: { x: -0.2, y: 1.8, z: -6.2 },
     target: { x: 0, y: 1.45, z: 0 },
   };
 
-  function makeProjector(layout, width, height, yaw) {
+  function makeProjector(layout, width, yaw) {
     const forward = normalize(subtract(layout.target, layout.camera));
     const right = normalize(cross({ x: 0, y: 1, z: 0 }, forward));
     const up = cross(forward, right);
-    const focal = layout === TALL ? width * 1.35 : Math.min(width * 1.0, height * 1.35);
-    const originY = layout === TALL ? width * 0.43 : height * 0.5;
+    const focal = width * 1.35;
+    const originY = width * 0.43;
     const cos = Math.cos(yaw);
     const sin = Math.sin(yaw);
     return (point) => {
@@ -136,8 +131,8 @@
     const overall = scrollProgress(stage);
     const lighting = clamp((overall - LIGHTING_STARTS_AT) / (LIGHTING_ENDS_AT - LIGHTING_STARTS_AT));
     const projecting = clamp((overall - LIGHTING_ENDS_AT) / (PROJECTING_ENDS_AT - LIGHTING_ENDS_AT));
-    const layout = width < 600 ? TALL : WIDE;
-    const project = makeProjector(layout, width, height, (overall - 0.5) * (layout === TALL ? 0.08 : 0.16));
+    const layout = LAYOUT;
+    const project = makeProjector(layout, width, (overall - 0.5) * 0.08);
     const onScreen = (u, v) => ({ x: layout.screen.x + u * Math.cos(layout.screen.turn), y: layout.screen.y + v, z: layout.screen.z + u * Math.sin(layout.screen.turn) });
     const points = nodes.map((node) => project(onScreen(node.u, node.v)));
 

@@ -32,6 +32,8 @@ KEEP_UNLINKED = 0.15
 MAX_DEPTH = 4
 # The scene's screen is round, 1.6 units across its radius; leave a margin inside it
 HALF_WIDTH = HALF_HEIGHT = 1.45
+# How far each cluster opens around its hub, relative to the graph's core
+CLUSTER_SPREAD = 1.5
 
 WIKILINK = re.compile(r"\[\[([^\]|#^]+)")
 MARKDOWN_LINK = re.compile(r"\]\(([^)#\s]+\.md)")
@@ -90,16 +92,33 @@ tree.add_edges_from((a, b) for a in hubs for b in hubs if a < b and graph.has_ed
 positions = nx.spring_layout(tree.subgraph(linked), seed=11, iterations=500, k=0.06)
 positions = {node: (float(x), float(y)) for node, (x, y) in positions.items()}
 
-# Fit it to the round screen: the core fills most of it, and the few notes the layout flings far
-# out ease in towards the rim instead of shrinking everything else
+# Fit it to the round screen. The hubs ease in towards the rim so the few the layout flings far out
+# don't shrink everything else; each cluster then opens around its hub at one shared scale, so the
+# clusters near the rim aren't crushed into tufts. Notes that would cross the rim stop at its edge.
 centre_x = sum(x for x, _ in positions.values()) / len(positions)
 centre_y = sum(y for _, y in positions.values()) / len(positions)
 radii = sorted(math.hypot(x - centre_x, y - centre_y) for x, y in positions.values())
 core = radii[int(len(radii) * 0.75)]
-for node, (x, y) in positions.items():
+spread = CLUSTER_SPREAD * HALF_WIDTH / core
+
+
+def fit_hub(x, y):
     radius = math.hypot(x - centre_x, y - centre_y) or 1e-9
-    eased = math.tanh(1.6 * radius / core) * 0.95
-    positions[node] = ((x - centre_x) / radius * eased * HALF_WIDTH, (y - centre_y) / radius * eased * HALF_HEIGHT)
+    eased = math.tanh(radius / core) * 0.95
+    return ((x - centre_x) / radius * eased * HALF_WIDTH, (y - centre_y) / radius * eased * HALF_HEIGHT)
+
+
+fitted_hubs = {hub: fit_hub(*positions[hub]) for hub in hubs}
+fitted = {}
+for node, (x, y) in positions.items():
+    hub = hubs[cluster[node]]
+    hub_x, hub_y = positions[hub]
+    u = fitted_hubs[hub][0] + (x - hub_x) * spread
+    v = fitted_hubs[hub][1] + (y - hub_y) * spread
+    reach = math.hypot(u, v)
+    rim = HALF_WIDTH * 0.97
+    fitted[node] = (u / reach * rim, v / reach * rim) if reach > rim else (u, v)
+positions = fitted
 
 # Unlinked notes float loosely around the outside, as in Obsidian
 orphans = [node for node in graph if graph.degree(node) == 0]
