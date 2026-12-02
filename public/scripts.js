@@ -687,8 +687,34 @@
     show(0);
   }
 
+  // Case study page minimap: its box tracks the part of the page the browser frame shows, and a
+  // click centres the frame on that spot
+  function initPageMinimap(map) {
+    const frame = document.querySelector('[data-browser-frame]');
+    if (!frame) {
+      return;
+    }
+    const box = map.querySelector('.page-minimap-window');
+    const sync = () => {
+      const ratio = map.clientHeight / frame.scrollHeight;
+      box.style.top = frame.scrollTop * ratio + 'px';
+      box.style.height = frame.clientHeight * ratio + 'px';
+    };
+    frame.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync);
+    map.querySelector('img').addEventListener('load', sync);
+    frame.querySelector('img').addEventListener('load', sync);
+    map.addEventListener('click', (event) => {
+      const ratio = frame.scrollHeight / map.clientHeight;
+      const y = (event.clientY - map.getBoundingClientRect().top) * ratio;
+      frame.scrollTo({ top: y - frame.clientHeight / 2, behavior: 'smooth' });
+    });
+    sync();
+  }
+
   function init() {
     document.querySelectorAll('[data-carousel]').forEach(initCarousel);
+    document.querySelectorAll('[data-page-minimap]').forEach(initPageMinimap);
   }
 
   if (document.readyState === 'loading') {
