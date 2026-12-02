@@ -8,6 +8,7 @@ use App\Models\CaseStudy;
 use App\Models\CaseStudyImage;
 use App\Models\Package;
 use App\Models\Page;
+use App\Models\Testimonial;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -72,6 +73,28 @@ class CaseStudyControllerTest extends TestCase
         $response = $this->get($caseStudy->url());
 
         $response->assertOk()->assertDontSee('#hacked-site-recovery')->assertSee('Have something like this in mind?');
+    }
+
+    #[Test]
+    public function it_shows_the_linked_client_quote(): void
+    {
+        $testimonial = Testimonial::factory()->create(['body' => 'Efficient and easy to work with.', 'name' => 'Jena C.', 'affiliation' => 'Director']);
+        $caseStudy = CaseStudy::factory()->create(['testimonial_id' => $testimonial->id]);
+
+        $response = $this->get($caseStudy->url());
+
+        $response->assertOk()->assertSeeInOrder(['Efficient and easy to work with.', 'Jena C., Director']);
+    }
+
+    #[Test]
+    public function it_hides_a_linked_quote_that_is_turned_off(): void
+    {
+        $testimonial = Testimonial::factory()->inactive()->create(['body' => 'Efficient and easy to work with.']);
+        $caseStudy = CaseStudy::factory()->create(['testimonial_id' => $testimonial->id]);
+
+        $response = $this->get($caseStudy->url());
+
+        $response->assertOk()->assertDontSee('Efficient and easy to work with.');
     }
 
     #[Test]
