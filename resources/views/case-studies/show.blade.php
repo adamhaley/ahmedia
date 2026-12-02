@@ -6,18 +6,6 @@
     :copy="$caseStudy->summary"
   />
 
-  {{-- The client's own words, right after the summary --}}
-  @if ($caseStudy->testimonial?->is_active)
-  <section class="section case-study-quote-section">
-    <div class="container">
-      <blockquote class="surface-card case-study-quote">
-        <p>“{{ $caseStudy->testimonial->body }}”</p>
-        <footer>{{ $caseStudy->testimonial->name }}@if ($caseStudy->testimonial->affiliation), {{ $caseStudy->testimonial->affiliation }}@endif</footer>
-      </blockquote>
-    </div>
-  </section>
-  @endif
-
   <section class="section">
     <div class="container case-study-layout">
       <aside class="case-study-facts">
@@ -91,11 +79,13 @@
     :copy="$caseStudy->package->summary"
     buttonLabel="See the package"
     :buttonHref="$caseStudy->package->url()"
+    :testimonial="$caseStudy->testimonial"
   />
   @else
   <x-cta-band
     eyebrow="Start a project"
     heading="Have something like this in mind?"
+    :testimonial="$caseStudy->testimonial"
   />
   @endif
 </x-layouts.site>
