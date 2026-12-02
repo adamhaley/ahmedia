@@ -7,6 +7,7 @@ use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Models\AuthorizedEmail;
 use App\Models\DopplerRingStyle;
 use App\Models\Page;
+use App\Models\Testimonial;
 use App\Models\User;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,6 +50,21 @@ class EditPageTest extends TestCase
         $undoRepeaterFake();
 
         $this->assertSame(['Five-star client reviews', "n8n's Foundations pathway"], $home->fresh()->hero_points);
+    }
+
+    #[Test]
+    public function it_saves_the_featured_quote_on_the_home_page(): void
+    {
+        $home = Page::query()->create(['title' => 'AH Media', 'template' => PageTemplate::Home, 'is_published' => true]);
+        $testimonial = Testimonial::factory()->create();
+
+        Livewire::actingAs($this->admin())
+            ->test(EditPage::class, ['record' => $home->getKey()])
+            ->fillForm(['cta_testimonial_id' => $testimonial->id])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame($testimonial->id, $home->fresh()->cta_testimonial_id);
     }
 
     #[Test]

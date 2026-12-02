@@ -227,6 +227,17 @@ class PageResource extends Resource
                         ->visibility('public'),
                 ]),
 
+            Section::make('Testimonials')
+                ->visible(fn (Get $get): bool => self::template($get) === PageTemplate::Home)
+                ->schema([
+                    Select::make('cta_testimonial_id')
+                        ->label('Featured quote')
+                        ->relationship('ctaTestimonial', 'name')
+                        ->getOptionLabelFromRecordUsing(fn (Testimonial $testimonial): string => "{$testimonial->name} ({$testimonial->project})")
+                        ->placeholder('First in the Testimonials order')
+                        ->helperText('Shown as the large card in "What clients say", above the contact form. Without one, or if it is turned off, the first testimonial in order is used.'),
+                ]),
+
             Section::make('Call to action')
                 ->description('The banner at the bottom of the page. Leave the heading empty to hide it.')
                 ->hidden(fn (Get $get): bool => in_array(self::template($get), [PageTemplate::Home, PageTemplate::Contact], true))

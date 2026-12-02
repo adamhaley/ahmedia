@@ -50,7 +50,7 @@
   @endif
 -->
   @if ($testimonials->isNotEmpty())
-  <x-testimonials :testimonials="$testimonials" />
+  <x-testimonials :testimonials="$testimonials" :featured="$page->ctaTestimonial" />
   @endif
 
   <x-contact-form

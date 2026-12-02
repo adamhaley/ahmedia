@@ -749,14 +749,36 @@ class PageTemplateTest extends TestCase
     }
 
     #[Test]
-    public function it_features_the_longest_testimonial_first(): void
+    public function it_features_the_quote_chosen_for_the_homepage(): void
     {
-        Testimonial::factory()->create(['body' => 'Short.']);
-        Testimonial::factory()->create(['body' => 'A much longer endorsement that should be the featured quote.']);
+        Testimonial::factory()->create(['body' => 'A much longer endorsement listed first.']);
+        $chosen = Testimonial::factory()->create(['body' => 'Short and chosen.']);
+
+        $response = $this->get($this->homePage(['cta_testimonial_id' => $chosen->id])->url());
+
+        $response->assertOk()->assertSeeInOrder(['is-featured', 'Short and chosen.', 'A much longer endorsement listed first.'], false);
+    }
+
+    #[Test]
+    public function it_features_the_first_testimonial_when_none_is_chosen(): void
+    {
+        Testimonial::factory()->create(['body' => 'Short and first.']);
+        Testimonial::factory()->create(['body' => 'A much longer endorsement listed second.']);
 
         $response = $this->get($this->homePage()->url());
 
-        $response->assertOk()->assertSeeInOrder(['is-featured', 'A much longer endorsement', 'Short.'], false);
+        $response->assertOk()->assertSeeInOrder(['is-featured', 'Short and first.', 'A much longer endorsement listed second.'], false);
+    }
+
+    #[Test]
+    public function it_features_the_first_testimonial_when_the_chosen_one_is_turned_off(): void
+    {
+        Testimonial::factory()->create(['body' => 'Short and first.']);
+        $chosen = Testimonial::factory()->inactive()->create(['body' => 'Chosen but switched off.']);
+
+        $response = $this->get($this->homePage(['cta_testimonial_id' => $chosen->id])->url());
+
+        $response->assertOk()->assertDontSee('Chosen but switched off.')->assertSeeInOrder(['is-featured', 'Short and first.'], false);
     }
 
     #[Test]
