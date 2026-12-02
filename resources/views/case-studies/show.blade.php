@@ -24,10 +24,24 @@
         @if ($caseStudy->external_link)
         <a class="preview-link" href="{{ $caseStudy->external_link }}" rel="noopener" target="_blank">Visit the site</a>
         @endif
+        @if ($caseStudy->hero_image)
+        {{-- The whole page at a glance; the box shows what the browser frame shows, and a click
+             scrolls the frame there (scripts.js) --}}
+        <div class="page-minimap" data-page-minimap aria-hidden="true">
+          <img src="{{ $disk->url($caseStudy->hero_image) }}" alt="" />
+          <span class="page-minimap-window"></span>
+        </div>
+        @endif
       </aside>
       <div class="case-study-body">
         @if ($caseStudy->hero_image)
-        <img class="case-study-hero-image" src="{{ $disk->url($caseStudy->hero_image) }}" alt="{{ $caseStudy->title }}" />
+        {{-- The site's full page in a browser window, scrolled inside the frame --}}
+        <figure class="browser-frame">
+          <div class="browser-frame-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="browser-frame-view" data-browser-frame tabindex="0" role="region" aria-label="{{ $caseStudy->title }}, full page; scroll to see more">
+            <img src="{{ $disk->url($caseStudy->hero_image) }}" alt="{{ $caseStudy->title }}" />
+          </div>
+        </figure>
         @endif
         @if ($caseStudy->narrative)
         <x-markdown class="case-study-prose" :text="$caseStudy->narrative" />
