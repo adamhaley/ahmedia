@@ -2893,10 +2893,15 @@ a.chat-option {
   object-position: top;
 }
 
-/* Workflow canvases are 16:9 and fit whole; website shots are taller, showing the first screen
-   and a little below it */
-.project-grid-website .project-slide img {
-  aspect-ratio: 4 / 3;
+/* Website cards: a browser bar above the first-screen shot, bleeding to the card's edges. The
+   negative bottom margin cancels .package-card's 1.25rem gap, so the shot sits flush below it. */
+.project-browser-bar {
+  margin: calc(-1 * clamp(1.5rem, 3vw, 2.25rem)) calc(-1 * clamp(1.5rem, 3vw, 2.25rem)) -1.25rem;
+}
+
+.project-browser-bar + .project-slides,
+.project-browser-bar + .project-carousel {
+  margin-top: 0;
 }
 
 .project-carousel {

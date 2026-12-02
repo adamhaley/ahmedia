@@ -14,6 +14,10 @@
       @endphp
       <article class="surface-card package-card project-card" id="{{ $project->slug }}">
         @if ($slides->isNotEmpty())
+        @if ($type === \App\Enums\ProjectType::Website)
+        {{-- A website's first screen reads as a browser window, so its bottom edge is the screen's --}}
+        <div class="browser-frame-bar project-browser-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+        @endif
         {{-- Swipe or scroll sideways through the cover and gallery; each image opens full size --}}
         @if ($slides->count() > 1)
         <div class="project-carousel" data-carousel role="region" aria-roledescription="carousel" aria-label="{{ $project->title }} images">
