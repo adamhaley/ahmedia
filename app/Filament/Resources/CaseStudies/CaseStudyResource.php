@@ -98,7 +98,7 @@ class CaseStudyResource extends Resource
                         ->relationship('testimonial', 'name')
                         ->getOptionLabelFromRecordUsing(fn (Testimonial $testimonial): string => "{$testimonial->name} ({$testimonial->project})")
                         ->placeholder('No quote')
-                        ->helperText('Shown right after the summary. Pick from Testimonials; hidden if the testimonial is turned off.'),
+                        ->helperText('Shown beside the button in the call to action at the bottom. Pick from Testimonials; hidden if the testimonial is turned off.'),
                 ]),
         ]);
     }

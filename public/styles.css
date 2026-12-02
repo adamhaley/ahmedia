@@ -2312,28 +2312,6 @@ body:has(.chat-widget) .back-to-top-link {
   font-size: 0.9rem;
 }
 
-.case-study-quote {
-  margin: 0;
-  padding: clamp(1.5rem, 4vw, 3rem);
-}
-
-.case-study-quote p {
-  margin: 0;
-  max-width: 60rem;
-  font-size: clamp(1.1rem, 1.8vw, 1.3rem);
-  line-height: 1.6;
-}
-
-/* The quote sits between the hero and the case study, so it needs less space around it */
-.case-study-quote-section {
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-.case-study-quote footer {
-  margin-top: 1.25rem;
-  color: var(--color-muted);
-}
 
 @media (max-width: 760px) {
   .case-study-layout {

@@ -76,14 +76,14 @@ class CaseStudyControllerTest extends TestCase
     }
 
     #[Test]
-    public function it_shows_the_linked_client_quote(): void
+    public function it_shows_the_linked_client_quote_in_the_call_to_action(): void
     {
-        $testimonial = Testimonial::factory()->create(['body' => 'Efficient and easy to work with.', 'name' => 'Jena C.', 'affiliation' => 'Director']);
+        $testimonial = Testimonial::factory()->create(['body' => 'Efficient and easy to work with.', 'name' => 'Jena C.', 'project' => 'Website development']);
         $caseStudy = CaseStudy::factory()->create(['testimonial_id' => $testimonial->id]);
 
         $response = $this->get($caseStudy->url());
 
-        $response->assertOk()->assertSeeInOrder(['Efficient and easy to work with.', 'Jena C., Director']);
+        $response->assertOk()->assertSeeInOrder(['Have something like this in mind?', 'Efficient and easy to work with.', 'Jena C.']);
     }
 
     #[Test]
