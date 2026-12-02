@@ -2814,9 +2814,15 @@ a.chat-option {
 .project-slide img {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
   object-position: top;
+}
+
+/* Workflow canvases are 16:9 and fit whole; website shots are taller, showing the first screen
+   and a little below it */
+.project-grid-website .project-slide img {
+  aspect-ratio: 4 / 3;
 }
 
 .project-carousel {
@@ -3897,7 +3903,8 @@ main:focus {
   min-height: 2.75rem;
 }
 
-/* Carousel: 44px arrows and dots; the dot stays small, its target doesn't */
+/* Carousel: 44px arrows; dots get 44px-tall, 24px-wide targets so they sit at a normal carousel
+   spacing; the dot itself stays small */
 .project-carousel-button {
   width: 2.75rem;
   height: 2.75rem;
@@ -3914,7 +3921,7 @@ main:focus {
 
 .project-carousel-dot {
   position: relative;
-  width: 2.75rem;
+  width: 1.5rem;
   height: 2.75rem;
   background: none;
   opacity: 1;

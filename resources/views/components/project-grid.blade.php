@@ -6,7 +6,7 @@
   <div class="container">
     <p class="eyebrow">Examples</p>
     <h2 class="section-title">{{ $type->getLabel() }}</h2>
-    <div class="package-grid project-grid">
+    <div class="package-grid project-grid project-grid-{{ $type->value }}">
       @foreach ($projects as $project)
       @php
         $slides = collect($project->cover_image ? [['image' => $project->cover_image, 'alt' => $project->title]] : [])
