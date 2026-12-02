@@ -7,6 +7,7 @@ use App\Filament\Resources\CaseStudies\Pages\EditCaseStudy;
 use App\Filament\Resources\CaseStudies\Pages\ListCaseStudies;
 use App\Filament\Resources\CaseStudies\RelationManagers\ImagesRelationManager;
 use App\Models\CaseStudy;
+use App\Models\Testimonial;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -91,12 +92,13 @@ class CaseStudyResource extends Resource
             ]),
 
             Section::make('Testimonial')
-                ->description('Leave empty if this case study has no testimonial.')
-                ->columns(2)
                 ->schema([
-                    Textarea::make('testimonial_quote')->columnSpanFull()->rows(3),
-                    TextInput::make('testimonial_author'),
-                    TextInput::make('testimonial_author_role')->label('Author role'),
+                    Select::make('testimonial_id')
+                        ->label('Client quote')
+                        ->relationship('testimonial', 'name')
+                        ->getOptionLabelFromRecordUsing(fn (Testimonial $testimonial): string => "{$testimonial->name} ({$testimonial->project})")
+                        ->placeholder('No quote')
+                        ->helperText('Shown right after the summary. Pick from Testimonials; hidden if the testimonial is turned off.'),
                 ]),
         ]);
     }

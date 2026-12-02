@@ -6,12 +6,28 @@
     :copy="$caseStudy->summary"
   />
 
+  {{-- The client's own words, right after the summary --}}
+  @if ($caseStudy->testimonial?->is_active)
+  <section class="section case-study-quote-section">
+    <div class="container">
+      <blockquote class="surface-card case-study-quote">
+        <p>“{{ $caseStudy->testimonial->body }}”</p>
+        <footer>{{ $caseStudy->testimonial->name }}@if ($caseStudy->testimonial->affiliation), {{ $caseStudy->testimonial->affiliation }}@endif</footer>
+      </blockquote>
+    </div>
+  </section>
+  @endif
+
   <section class="section">
     <div class="container case-study-layout">
       <aside class="case-study-facts">
         @if ($caseStudy->client_name)
         <p class="eyebrow">Client</p>
         <p class="case-study-fact">{{ $caseStudy->client_name }}</p>
+        @endif
+        @if ($caseStudy->builtPeriod())
+        <p class="eyebrow">Built</p>
+        <p class="case-study-fact">{{ $caseStudy->builtPeriod() }}</p>
         @endif
         @if (count($caseStudy->tags ?? []))
         <p class="eyebrow">Focus</p>
@@ -64,19 +80,6 @@
         </figure>
         @endforeach
       </div>
-    </div>
-  </section>
-  @endif
-
-  @if ($caseStudy->testimonial_quote)
-  <section class="section">
-    <div class="container">
-      <blockquote class="surface-card case-study-quote">
-        <p>“{{ $caseStudy->testimonial_quote }}”</p>
-        @if ($caseStudy->testimonial_author)
-        <footer>{{ $caseStudy->testimonial_author }}@if ($caseStudy->testimonial_author_role), {{ $caseStudy->testimonial_author_role }}@endif</footer>
-        @endif
-      </blockquote>
     </div>
   </section>
   @endif
