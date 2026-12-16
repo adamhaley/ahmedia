@@ -35,11 +35,13 @@ class ListPages extends ListRecords
      * "Child pages" tab: one flat list of every level would let a single drag reshuffle sort_order
      * across unrelated parents, while the nav and children() order each level on its own. The flat
      * list sorts by path instead, so a section's pages sit together under their parent.
+     *
+     * Closures, because the table is built before a tab switch updates activeTab.
      */
     public function table(Table $table): Table
     {
-        return $this->activeTab === 'all'
-            ? $table->reorderable('sort_order', false)->defaultSort('path')
-            : $table;
+        return $table
+            ->reorderable('sort_order', fn (): bool => $this->activeTab !== 'all')
+            ->defaultSort(fn (): string => $this->activeTab === 'all' ? 'path' : 'sort_order');
     }
 }

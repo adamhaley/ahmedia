@@ -40,6 +40,19 @@ class ListPagesTest extends TestCase
             ->assertCanSeeTableRecords([$services, $secondBrain], inOrder: true);
     }
 
+    #[Test]
+    public function the_all_pages_tab_sorts_by_path_as_soon_as_it_opens(): void
+    {
+        [$services, $secondBrain] = $this->serviceWithParent();
+        $services->update(['sort_order' => 1]);
+        $about = Page::query()->create(['title' => 'About', 'slug' => 'about', 'template' => PageTemplate::Standard, 'sort_order' => 2]);
+
+        Livewire::actingAs($this->admin())
+            ->test(ListPages::class)
+            ->set('activeTab', 'all')
+            ->assertCanSeeTableRecords([$about, $services, $secondBrain], inOrder: true);
+    }
+
     /** @return array{Page, Page} */
     private function serviceWithParent(): array
     {
